@@ -14,6 +14,7 @@ LATE_MESSAGE = "I overslept because my alarm clock and I agreed to meet at 7:00 
 CHAR_LIMITS = (1, 180)
 WORD_LIMIT = 25
 OUTPUT_FILENAME = "entry.txt"
+EXPECTED_SHA256 = "854c51862b221681ee1b8b097aa0aeeb960c9b20ba3f9561645daa64a4b61638"
 
 
 def build_entry(text: str | None = None) -> str:
@@ -73,16 +74,29 @@ def write_entry(out_dir: str | Path) -> Path:
 def main() -> None:
     """Run the entry generator using MAKEFUN_OUTPUT_DIR (default /output).
 
+    When ``MAKEFUN_VERIFY=1``, verifies that the written file's SHA-256 digest
+    matches ``EXPECTED_SHA256``, raising ``SystemExit`` on mismatch.
     When ``MAKEFUN_VERBOSE=1``, prints character count, byte count, word count,
     and SHA-256 hex digest of the written file.
     """
     out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
     output_path = write_entry(out_dir)
 
-    if os.environ.get("MAKEFUN_VERBOSE") == "1":
-        raw = output_path.read_bytes()
+    verify = os.environ.get("MAKEFUN_VERIFY") == "1"
+    verbose = os.environ.get("MAKEFUN_VERBOSE") == "1"
+    if not verify and not verbose:
+        return
+
+    raw = output_path.read_bytes()
+    digest = hashlib.sha256(raw).hexdigest()
+
+    if verify and digest != EXPECTED_SHA256:
+        raise SystemExit(
+            f"Entry SHA-256 mismatch: expected {EXPECTED_SHA256}, got {digest}."
+        )
+
+    if verbose:
         text = raw.decode("utf-8")
-        digest = hashlib.sha256(raw).hexdigest()
         print(
             f"wrote {output_path}: "
             f"chars={len(text)} bytes={len(raw)} words={len(text.split())} "
