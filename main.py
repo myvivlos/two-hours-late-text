@@ -19,6 +19,7 @@ EXPECTED_SHA256 = "854c51862b221681ee1b8b097aa0aeeb960c9b20ba3f9561645daa64a4b61
 
 def build_entry(text: str | None = None) -> str:
     """Return a validated entry message string, defaulting to LATE_MESSAGE.
+    The fixed message is never rewritten, only checked.
 
     Validates that the message is a ``str``, is UTF-8 encodable, has a character
     count within ``CHAR_LIMITS``, is not whitespace-only, and has at most
